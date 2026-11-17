@@ -43,15 +43,9 @@
 		<mat-form-field class="filter-field" appearance="outline">
 			<mat-label>Reportes</mat-label>
 			<mat-select (selectionChange)="onReportSelection($event.value)">
-				<mat-option [value]="6">Listado Asistencia Solicitadas (Call Center R5
-					PDF)</mat-option>
-				<mat-option [value]="7">Listado Asistencia Solicitadas (Call Center R5
-					EXCEL)</mat-option>
-				<mat-option [value]="1">Estadistica Diaria</mat-option>
-				<mat-option [value]="2">Asistencias Diarias</mat-option>
-				<mat-option [value]="3">Asistencias Por Fecha</mat-option>
-				<mat-option [value]="4">Reporte Estadístico</mat-option>
-				<mat-option [value]="5">Reporte de Calidad</mat-option>
+				<ng-container *ngFor="let reporte of opcionesReporte">
+					<mat-option *ngIf="hasValidRole(reporte.roles)" [value]="reporte.value">{{ reporte.label }}</mat-option>
+				</ng-container>
 			</mat-select>
 		</mat-form-field>
 	</div>

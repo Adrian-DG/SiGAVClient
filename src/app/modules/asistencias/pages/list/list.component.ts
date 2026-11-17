@@ -27,7 +27,7 @@ import { IUserData } from 'src/app/modules/auth/interfaces/iuser-data';
 import { ReportDialogCalidadComponent } from '../../components/report-dialog-calidad/report-dialog-calidad.component';
 import { IAsistenciaPaginationAdvanceFilter } from '../../DTO/iasistencia-pagination-advance-filter';
 import { HistoricoAsistenciaAlfaComponent } from '../../components/historico-asistencia-alfa/historico-asistencia-alfa.component';
-import { FormControl } from '@angular/forms';
+import { FormControl, NonNullableFormBuilder } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { ReportViewerDialogComponent } from '../../components/report-viewer-dialog/report-viewer-dialog.component';
 import { DatePipe } from '@angular/common';
@@ -55,6 +55,19 @@ export enum Roles {
 	providers: [DatePipe, { provide: LOCALE_ID, useValue: 'es-ES' }],
 })
 export class ListComponent implements OnInit, AfterViewInit {
+
+	opcionesReporte = [
+		{ value: 0, label: 'Seleccionar Reporte', roles: [] },
+		{ value: 1, label: 'Estadistica Diaria', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 2, label: 'Asistencias Diarias', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 3, label: 'Asistencias Por Fecha', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 4, label: 'Reporte Estadístico', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 5, label: 'Reporte de Calidad', roles: [Roles.Calidad, Roles.AnalistaOperaciones] },
+		{ value: 6, label: 'Listado Asistencia Solicitadas (Call Center R5 PDF)', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 7, label: 'Listado Asistencia Solicitadas (Call Center R5 EXCEL)', roles: [Roles.AnalistaOperaciones, Roles.CallCenterR5] },
+		{ value: 8, label: 'Reporte asistencias por agente (mensual)', roles: [Roles.AnalistaOperaciones] }
+	];
+
 	private readonly destroy$ = new Subject<void>();
 	private readonly defaultPageSize = 100;
 	private readonly defaultSearchType = 1;
@@ -143,6 +156,14 @@ export class ListComponent implements OnInit, AfterViewInit {
 
 	hasInProgressEstatus(item: IAsistenciaViewModel): boolean {
 		return item.estatusAsistencia === 'EN CURSO';
+	}
+
+	hasValidRole(roles: Roles[]): boolean {
+		return [
+			Roles.AnalistaOperaciones,
+			Roles.CallCenterR5,
+			Roles.GestionOperativa,
+		].some(role => roles.includes(role));
 	}
 
 	changeStatus(): void {
@@ -251,6 +272,9 @@ export class ListComponent implements OnInit, AfterViewInit {
 			case 7:
 				this.getReporteAsistenciasSolicitadasR5();
 				break;
+			case 8:
+				this.getReporteAsistenciasPorAgente();
+				break;
 		}
 	}
 
@@ -289,6 +313,16 @@ export class ListComponent implements OnInit, AfterViewInit {
 	getReporteAsistenciasSolicitadasR5(): void {
 		this._asistencias
 			.getReporteAsistenciasSolicitadasR5(this.filters)
+			.subscribe((response) => this.downloadFileResponse(response));
+	}
+
+
+	getReporteAsistenciasPorAgente(): void {
+		this._asistencias
+			.GetReporteExcelAsistenciasAgente({
+				initialDate: this.filters.initialDate as Date,
+				finalDate: this.filters.finalDate as Date,
+			})
 			.subscribe((response) => this.downloadFileResponse(response));
 	}
 

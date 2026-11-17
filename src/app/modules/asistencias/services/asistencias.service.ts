@@ -111,6 +111,17 @@ export class AsistenciasService extends GenericService {
 		});
 	}
 
+	GetReporteExcelAsistenciasAgente(filter: IDateFilter) {
+		const params = new HttpParams()
+			.set('initialDate', filter.initialDate.toDateString())
+			.set('finalDate', filter.finalDate.toDateString());
+		return this.$http.get(`${this.endPoint}/reporte/excel-asistencias-agente`, {
+			observe: 'response',
+			responseType: 'blob',
+			params: params,
+		});
+	}
+
 	GetReporteResumenAsistenciasDiario() {
 		return this.$http.get(`${this.endPoint}/reporte/resumen_diario`, {
 			observe: 'response',
