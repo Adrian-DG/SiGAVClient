@@ -34,6 +34,10 @@ export class TramoService extends GenericService {
 		);
 	}
 
+	createTramo(model: ITramo): Observable<IServerResponse> {
+		return this.$http.post<IServerResponse>(this.endPoint, model);
+	}
+
 	getFilteredTramosByNombre(): Observable<ITramoViewModel[]> {
 		return this.$http.get<ITramoViewModel[]>(`${this.endPoint}/search`);
 	}
