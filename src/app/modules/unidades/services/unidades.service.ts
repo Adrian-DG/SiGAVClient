@@ -77,9 +77,10 @@ export class UnidadesService extends GenericService {
 				`${this.endPoint}/create-unidad-denominacion`,
 				unidad
 			)
-			.subscribe((response: IServerResponse) => {
-				this.$router.navigateByUrl('unidades/listado');
-				alert(response.message);
+			.subscribe({
+				next: (response: IServerResponse) =>
+					this.handleCreateResponse(response),
+				error: (err) => this.handleCreateError(err),
 			});
 	}
 
@@ -87,17 +88,32 @@ export class UnidadesService extends GenericService {
 		ficha: string;
 		tramoId: number;
 		tipoUnidadId: number;
-		denominacion: number;
+		denominacion: string;
 	}): void {
 		this.$http
 			.post<IServerResponse>(
 				`${this.endPoint}/create-unidad-new-denominacion`,
 				obj
 			)
-			.subscribe((response: IServerResponse) => {
-				this.$router.navigateByUrl('unidades/listado');
-				alert(response.message);
+			.subscribe({
+				next: (response: IServerResponse) =>
+					this.handleCreateResponse(response),
+				error: (err) => this.handleCreateError(err),
 			});
+	}
+
+	// Solo navega al listado si se creó; si el backend rechaza (ficha/denominación
+	// duplicada, datos faltantes) el usuario se queda en el formulario para corregir.
+	private handleCreateResponse(response: IServerResponse): void {
+		alert(response.message);
+		if (response.status) this.$router.navigateByUrl('unidades/listado');
+	}
+
+	private handleCreateError(err: any): void {
+		alert(
+			err?.error?.message ??
+				'Ocurrió un error al crear la unidad. Intente nuevamente.'
+		);
 	}
 
 	editarUnidad(unidad: IUnidadEditDto): Observable<IServerResponse> {

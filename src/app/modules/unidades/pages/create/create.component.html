@@ -41,8 +41,7 @@
 			<div>
 				<mat-checkbox
 					[checked]="isDenominacionAlreadyExist"
-					[(ngModel)]="isDenominacionAlreadyExist"
-					(change)="onIsDenominacionAlreadyExist()"
+					(change)="onIsDenominacionAlreadyExist($event.checked)"
 					><b>La denominación ya existe ?</b>
 					{{ isDenominacionAlreadyExist ? 'Si' : 'No' }}</mat-checkbox
 				>
@@ -93,7 +92,7 @@
 			*ngIf="isDenominacionAlreadyExist"
 			mat-raised-button
 			color="accent"
-			[disabled]="!fichaControl.valid"
+			[disabled]="!fichaControl.valid || !denominacionSelected.value?.id"
 			style="width: 100%"
 			(click)="createUnidad()"
 		>
@@ -110,7 +109,8 @@
 					tramoIdControl.valid &&
 					tramoIdControl.value > 0 &&
 					tipoUnidadIdControl.valid &&
-					tipoUnidadIdControl.value > 0
+					tipoUnidadIdControl.value > 0 &&
+					denominacionTextControl.value?.trim()
 				)
 			"
 			style="width: 100%"

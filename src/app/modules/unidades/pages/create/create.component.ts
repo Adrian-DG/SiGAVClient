@@ -43,25 +43,27 @@ export class CreateComponent implements OnInit, AfterViewInit {
 		this._cache.getData('TipoUnidades');
 	}
 
-	onIsDenominacionAlreadyExist(): void {
-		this.isDenominacionAlreadyExist = !this.isDenominacionAlreadyExist;
+	onIsDenominacionAlreadyExist(checked: boolean): void {
+		this.isDenominacionAlreadyExist = checked;
 	}
 
 	displayFn(item: IGenericData): string {
-		return item.nombre;
+		return item?.nombre ?? '';
 	}
 
 	createUnidad(): void {
+		const ficha: string = (this.fichaControl.value ?? '').trim();
+
 		this.isDenominacionAlreadyExist
 			? this._unidad.CreateUnidadToExistingDenomincion({
-					ficha: this.fichaControl.value,
-					denominacionId: this.denominacionSelected.value.id,
+					ficha,
+					denominacionId: this.denominacionSelected.value?.id ?? null,
 			  })
 			: this._unidad.CreateUnidadToNewDenomincion({
-					ficha: this.fichaControl.value,
+					ficha,
 					tramoId: this.tramoIdControl.value,
 					tipoUnidadId: this.tipoUnidadIdControl.value,
-					denominacion: this.denominacionTextControl.value,
+					denominacion: (this.denominacionTextControl.value ?? '').trim(),
 			  });
 	}
 }
