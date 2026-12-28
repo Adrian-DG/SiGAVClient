@@ -28,7 +28,7 @@ export class ErrorInterceptor implements HttpInterceptor {
 
 				// Only process actual HTTP errors
 				if (error instanceof HttpErrorResponse) {
-					this.showErrorDialog(error);
+					void this.handleHttpError(error);
 				}
 
 				return throwError(() => error);
@@ -36,7 +36,25 @@ export class ErrorInterceptor implements HttpInterceptor {
 		);
 	}
 
-	private showErrorDialog(error: HttpErrorResponse): void {
+	private async handleHttpError(error: HttpErrorResponse): Promise<void> {
+		// With responseType 'blob' the JSON error body also arrives as a Blob
+		const body =
+			error.error instanceof Blob
+				? await this.parseBlobError(error.error)
+				: error.error;
+
+		this.showErrorDialog(error, body);
+	}
+
+	private async parseBlobError(blob: Blob): Promise<unknown> {
+		try {
+			return JSON.parse(await blob.text());
+		} catch {
+			return undefined;
+		}
+	}
+
+	private showErrorDialog(error: HttpErrorResponse, body: unknown): void {
 		// Prevent dialog spam if one is already open
 		if (this.isDialogOpen) {
 			return;
@@ -44,15 +62,15 @@ export class ErrorInterceptor implements HttpInterceptor {
 
 		let title = 'Error';
 		let message = 'Se produjo un error inesperado.';
-		let status = false;
+		let status: boolean | number = error.status;
 
-		const serverResponse = error.error as IServerResponse | undefined;
+		const serverResponse = body as IServerResponse | undefined;
 
 		// Ensure serverResponse is actually an object and contains expected properties
 		if (serverResponse && typeof serverResponse === 'object') {
 			title = serverResponse.title || title;
 			message = serverResponse.message || message;
-			status = serverResponse.status ?? false;
+			status = serverResponse.status ?? status;
 		} else if (error.status === 0) {
 			message =
 				'No se pudo conectar con el servidor. Verifique su conexión.';

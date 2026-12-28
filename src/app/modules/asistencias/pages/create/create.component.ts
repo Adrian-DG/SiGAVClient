@@ -10,7 +10,10 @@ import { UnidadesService } from 'src/app/modules/unidades/services/unidades.serv
 import { IAsistenciaR5Create } from '../../DTO/iasistencia-r5-create';
 import { AsistenciasService } from '../../services/asistencias.service';
 import { IUnidadAutoComplete } from 'src/app/modules/unidades/viewModels/iunidad-auto-complete';
-import { Observable } from 'rxjs';
+import { distinctUntilChanged, Observable } from 'rxjs';
+
+// Valor de la opcion "No aparece en la lista" en los selectores de marca y modelo.
+const NO_LISTADO = -1;
 
 @Component({
 	selector: 'app-create',
@@ -26,6 +29,19 @@ export class CreateComponent implements OnInit {
 	) {}
 
 	hasPersonInformation: boolean = true;
+	readonly noListado = NO_LISTADO;
+
+	get isMarcaNoListada(): boolean {
+		return this.vehiculoForm?.value.vehiculoMarcaId === NO_LISTADO;
+	}
+
+	// Una marca que no esta en el catalogo tampoco tiene modelos para elegir.
+	get isModeloNoListado(): boolean {
+		return (
+			this.isMarcaNoListada ||
+			this.vehiculoForm?.value.vehiculoModeloId === NO_LISTADO
+		);
+	}
 
 	// setPersonInformationPermission(): void {
 	// 	console.log('Permission: ', this.hasPersonInformation);
@@ -80,8 +96,11 @@ export class CreateComponent implements OnInit {
 			vehiculoColorId: new FormControl(0),
 			vehiculoModeloId: new FormControl(0),
 			vehiculoMarcaId: new FormControl(0),
+			marcaTxt: new FormControl(''),
+			modeloTxt: new FormControl(''),
 			placa: new FormControl(''),
 		});
+		this.watchVehiculoSelection(this.vehiculoForm);
 
 		this.ubicacionForm = new FormGroup({
 			provinciaId: new FormControl(0),
@@ -97,6 +116,62 @@ export class CreateComponent implements OnInit {
 		this._cache.getData('VehiculoTipo');
 		this._cache.getData('VehiculoColores');
 		this._cache.getData('VehiculoMarca');
+	}
+
+	private watchVehiculoSelection(form: FormGroup): void {
+		const { vehiculoTipoId, vehiculoMarcaId, vehiculoModeloId } =
+			form.controls;
+
+		// Los modelos dependen de la marca y del tipo: al cambiar cualquiera de los dos,
+		// el modelo elegido antes deja de ser valido.
+		[vehiculoTipoId, vehiculoMarcaId].forEach((control) =>
+			control.valueChanges.pipe(distinctUntilChanged()).subscribe(() => {
+				if (vehiculoModeloId.value > 0) {
+					vehiculoModeloId.setValue(0);
+				}
+				if (vehiculoMarcaId.value > 0) {
+					this._cache.getDataOnIdFilters(
+						'VehiculoModelo',
+						vehiculoTipoId.value,
+						vehiculoMarcaId.value
+					);
+				}
+			})
+		);
+
+		vehiculoMarcaId.valueChanges
+			.pipe(distinctUntilChanged())
+			.subscribe((id) =>
+				this.toggleTextoLibre(form, 'marcaTxt', id === NO_LISTADO)
+			);
+		vehiculoModeloId.valueChanges
+			.pipe(distinctUntilChanged())
+			.subscribe((id) =>
+				this.toggleTextoLibre(form, 'modeloTxt', id === NO_LISTADO)
+			);
+	}
+
+	private toggleTextoLibre(
+		form: FormGroup,
+		field: 'marcaTxt' | 'modeloTxt',
+		isRequired: boolean
+	): void {
+		const control = form.controls[field];
+
+		// La marca debe tener al menos una letra; un modelo puede ser solo numeros (ej. 208).
+		control.setValidators(
+			isRequired
+				? [
+						Validators.required,
+						Validators.pattern(
+							field === 'marcaTxt'
+								? /[A-Za-zÀ-ÿ]/
+								: /[A-Za-zÀ-ÿ0-9]/
+						),
+				  ]
+				: null
+		);
+		control.updateValueAndValidity();
 	}
 
 	unidadAsignadaId: FormControl = new FormControl('');
@@ -131,6 +206,8 @@ export class CreateComponent implements OnInit {
 			vehiculoColorId,
 			vehiculoModeloId,
 			vehiculoMarcaId,
+			marcaTxt,
+			modeloTxt,
 			placa,
 		} = this.vehiculoForm!.value;
 
@@ -143,6 +220,11 @@ export class CreateComponent implements OnInit {
 
 		if (!tipoAsistenciaId) {
 			alert('Debe seleccionar un tipo de asistencia');
+			return;
+		}
+
+		if (this.vehiculoForm!.invalid) {
+			alert('Debe escribir la marca o el modelo que no aparece en la lista');
 			return;
 		}
 
@@ -160,8 +242,15 @@ export class CreateComponent implements OnInit {
 			// vehiculo
 			vehiculoColorId: vehiculoColorId,
 			vehiculoTipoId: vehiculoTipoId,
-			vehiculoMarcaId: vehiculoMarcaId,
-			vehiculoModeloId: vehiculoModeloId,
+			// Si no estan en la lista se envia 0 y el texto: el servidor los compara con
+			// el catalogo y los crea si no existen.
+			vehiculoMarcaId: vehiculoMarcaId > 0 ? vehiculoMarcaId : 0,
+			vehiculoModeloId:
+				!this.isMarcaNoListada && vehiculoModeloId > 0
+					? vehiculoModeloId
+					: 0,
+			marcaTxt: this.isMarcaNoListada ? marcaTxt.trim() : '',
+			modeloTxt: this.isModeloNoListado ? modeloTxt.trim() : '',
 			placa: placa,
 			// asistencia
 			municipioId: municipioId,

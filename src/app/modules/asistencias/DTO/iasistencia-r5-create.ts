@@ -12,6 +12,8 @@ export interface IAsistenciaR5Create {
 	vehiculoTipoId: number;
 	vehiculoColorId: number;
 	placa: string;
+	marcaTxt: string;
+	modeloTxt: string;
 
 	// ubicacion
 	provinciaId: number;

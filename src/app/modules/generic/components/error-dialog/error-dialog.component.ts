@@ -11,7 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 export interface ErrorDialogData {
 	title: string;
 	message: string;
-	status: boolean;
+	status: boolean | number;
 }
 
 @Component({
