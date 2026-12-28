@@ -88,6 +88,8 @@ export class AuthService extends GenericService {
 			.subscribe((response: ILoginResponse) => {
 				if (response.status) {
 					this.saveUserData(response);
+					// Emite los datos del usuario para que el menu se muestre sin refrescar
+					this.getUserData();
 					this.isAuthenticatedSource.next(response.status);
 					// navigate to home
 					switch (response.rolUsuario) {
